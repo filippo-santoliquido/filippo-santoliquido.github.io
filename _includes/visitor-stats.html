@@ -1,0 +1,63 @@
+{% comment %} Live data come from the visitor-stats branch (see .github/workflows/visitor-stats.yml); local previews with `jekyll serve` use mock data. {% endcomment %}
+{% if jekyll.environment == "production" %}{% assign vstats_data = site.visitor_stats_url %}{% else %}{% assign vstats_data = site.baseurl | append: "/assets/data/visitor-stats-mock.json" %}{% endif %}
+<div class="vstats" id="vstats" role="figure" aria-label="Website statistics" data-map="{{ site.baseurl }}/assets/data/world-mollweide.json" data-stats="{{ vstats_data }}">
+  <div class="vstats__head">
+    <div class="vstats__summary">Loading stats&hellip;</div>
+    <span class="vstats__badge">Preview with mock data</span>
+  </div>
+  <div class="vstats__controls">
+    <div class="vstats__seg" data-key="range" role="group" aria-label="Time range"><span class="vstats__seg-label">Range</span><button type="button" data-value="3" aria-pressed="false">3 months</button><button type="button" data-value="12" aria-pressed="false">12 months</button><button type="button" data-value="all" aria-pressed="true">All</button></div>
+    <div class="vstats__seg" data-key="bin" role="group" aria-label="Binning"><span class="vstats__seg-label">Bin</span><button type="button" data-value="day" aria-pressed="false">Day</button><button type="button" data-value="week" aria-pressed="true">Week</button><button type="button" data-value="month" aria-pressed="false">Month</button></div>
+  </div>
+  <div class="vstats__panels">
+    <div class="vstats__panel">
+      <div class="vstats__title">(a) Visits per day</div>
+      <div class="vstats__ts"></div>
+    </div>
+    <div class="vstats__panel">
+      <div class="vstats__title">(b) Locations</div>
+      <div class="vstats__map"></div>
+      <div class="vstats__legend"></div>
+    </div>
+  </div>
+  <div class="vstats__caption">Visits are counted without cookies or personal data using <a href="https://www.goatcounter.com">GoatCounter</a>. In (a), counts are averaged over each bin. Last updated: <span class="vstats__updated">&ndash;</span>.</div>
+  <div class="vstats__tip" hidden></div>
+</div>
+<style>
+.vstats{position:relative;max-width:600px;margin:1.5em 0;font-size:.8em;line-height:1.4}
+.vstats__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4em 1em;margin-bottom:.6em}
+.vstats__summary{font-size:1.15em}
+.vstats__badge{display:none;font-size:.85em;padding:.1em .6em;border-radius:1em;background:#fff4e0;color:#9a5b00;border:1px solid #f3d29a}
+.vstats--mock .vstats__badge{display:inline-block}
+.vstats__controls{display:flex;flex-wrap:wrap;gap:.5em 1.4em;margin-bottom:1em}
+.vstats__seg{display:inline-flex;align-items:center}
+.vstats__seg-label{color:#7a8288;margin-right:.5em}
+.vstats__seg button{font:inherit;font-size:.95em;line-height:1.3;padding:.25em .75em;margin:0 0 0 -1px;border:1px solid #c9d1d6;background:#fff;color:#494e52;cursor:pointer}
+.vstats__seg button:first-of-type{border-radius:4px 0 0 4px;margin-left:0}
+.vstats__seg button:last-of-type{border-radius:0 4px 4px 0}
+.vstats__seg button:hover{background:#f2f6f8}
+.vstats__seg button[aria-pressed="true"]{position:relative;background:#52adc8;border-color:#52adc8;color:#fff}
+.vstats__seg button:focus-visible{outline:2px solid #2b7590;outline-offset:1px;position:relative;z-index:1}
+.vstats__panels{display:grid;grid-template-columns:1fr;gap:1.2em}
+.vstats__title{font-weight:600;color:#494e52;margin-bottom:.4em}
+.vstats__map svg{display:block;width:100%;height:auto}
+.vstats__ts{width:100%;min-height:150px}
+.vstats__ts svg{display:block}
+.vstats__sphere{fill:#f6f8f9}
+.vstats__grat{fill:none;stroke:#dde3e7;stroke-width:.6px;vector-effect:non-scaling-stroke}
+.vstats__outline{fill:none;stroke:#aeb8be;stroke-width:1px;vector-effect:non-scaling-stroke}
+.vstats__country{fill:#e4e8eb;stroke:#fff;stroke-width:.5px;vector-effect:non-scaling-stroke}
+.vstats__country:hover{stroke:#1b4f63;stroke-width:1.5px}
+.vstats__legend{display:flex;justify-content:flex-end;align-items:flex-start;margin-top:.2em}
+.vstats__legend-label{font-size:11px;color:#7a8288;margin:-1px .3em 0 0}
+.vstats__legend text,.vstats__ts text{font-size:11px;fill:#7a8288}
+.vstats__tick,.vstats__axis{stroke:#aeb8be;stroke-width:1}
+.vstats__grid{stroke:#edf0f2;stroke-width:1}
+.vstats__area{fill:#52adc8;fill-opacity:.18}
+.vstats__line{fill:none;stroke:#3f9fbc;stroke-width:1.5;stroke-linejoin:round}
+.vstats__hl{fill:#52adc8;fill-opacity:.18;pointer-events:none}
+.vstats__caption{margin-top:.8em;color:#7a8288;font-size:.95em}
+.vstats__tip{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid #d5dce0;border-radius:4px;padding:.35em .6em;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:.95em;white-space:nowrap}
+.vstats--empty .vstats__controls,.vstats--empty .vstats__panels,.vstats--empty .vstats__caption{display:none}
+</style>
+<script src="{{ site.baseurl }}/assets/js/visitor-stats.js" defer></script>

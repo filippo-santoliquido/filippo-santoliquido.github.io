@@ -1,0 +1,40 @@
+# Refreshes the visitor statistics shown at the bottom of the homepage.
+# Once a day it downloads the counts from GoatCounter and publishes them as
+# visitor-stats.json on the separate "visitor-stats" branch, so the main
+# branch (and your own commits) are never touched.
+#
+# Setup: add a repository secret GOATCOUNTER_TOKEN (Settings > Secrets and
+# variables > Actions) holding a GoatCounter API token that can read statistics.
+name: Update visitor statistics
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # every day at 03:17 UTC
+  workflow_dispatch:         # allows a manual run from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download statistics from GoatCounter
+        env:
+          GOATCOUNTER_CODE: filippo-santoliquido
+          GOATCOUNTER_START: "2026-12-08"
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: python3 scripts/fetch_visitor_stats.py "$RUNNER_TEMP/visitor-stats.json"
+
+      - name: Publish to the visitor-stats branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan visitor-stats
+          git rm -rf --quiet .
+          cp "$RUNNER_TEMP/visitor-stats.json" visitor-stats.json
+          git add visitor-stats.json
+          git commit --quiet -m "Update visitor statistics"
+          git push --force origin visitor-stats

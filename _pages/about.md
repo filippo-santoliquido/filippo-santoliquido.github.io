@@ -43,4 +43,8 @@ I have defended my PhD at the University of Padova (Italy), where I have worked 
 Before the PhD, I earned my [master thesis](https://thesis.unipd.it/handle/20.500.12608/22346) in Astronomy at the University of Padova (Italy), my bachelor thesis in Physics at the University of Trento (Italy), and my diploma at Liceo Scientifico "G. Fracastoro" in Verona.
 
 
+### Website stats
+
+{% include visitor-stats.html %}
+
 <sub>This website was built following this [guide](https://jayrobwilliams.com/posts/2020/06/academic-website/).</sub>

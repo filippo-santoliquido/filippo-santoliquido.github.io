@@ -81,6 +81,10 @@ analytics:
   google:
     tracking_id          :
 
+# Visitor statistics figure on the homepage (_includes/visitor-stats.html).
+# Data are refreshed daily by .github/workflows/visitor-stats.yml.
+visitor_stats_url        : "https://raw.githubusercontent.com/filippo-santoliquido/filippo-santoliquido.github.io/visitor-stats/visitor-stats.json"
+
 
 # Site Author
 author:
@@ -128,6 +132,7 @@ include:
   - _pages
   - files
 exclude:
+  - scripts
   - "*.sublime-project"
   - "*.sublime-workspace"
   - .asset-cache
