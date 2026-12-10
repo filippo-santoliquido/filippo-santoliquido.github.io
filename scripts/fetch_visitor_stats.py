@@ -32,20 +32,34 @@ UTC = dt.timezone.utc
 
 
 def get(path, **params):
-    """GET an API endpoint, respecting the 4 requests/second rate limit."""
+    """GET an API endpoint, respecting the 4 requests/second rate limit.
+
+    Temporary failures are retried a few times: GoatCounter occasionally answers
+    a valid request with 404 or 5xx (seen on 2026-12-09), and the network can
+    hiccup. Anything else (e.g. 401/403, a bad token) stops at once."""
     url = f"{API}/{path}?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={
         "Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"})
-    for attempt in range(5):
+    attempts = 5
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 time.sleep(0.3)
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < 4:
-                time.sleep(int(e.headers.get("X-Rate-Limit-Reset", "2")) + 1)
-                continue
-            sys.exit(f"GoatCounter API error {e.code} for {path}: {e.read().decode(errors='replace')[:300]}")
+            msg = f"GoatCounter API error {e.code} for {path}: {e.read().decode(errors='replace')[:300]}"
+            if e.code == 429:
+                wait = int(e.headers.get("X-Rate-Limit-Reset", "2")) + 1
+            elif e.code == 404 or e.code >= 500:
+                wait = 20 * (attempt + 1)
+            else:
+                sys.exit(msg)
+        except (urllib.error.URLError, TimeoutError) as e:
+            msg, wait = f"Could not reach GoatCounter for {path}: {getattr(e, 'reason', e)}", 20 * (attempt + 1)
+        if attempt < attempts - 1:
+            print(f"{msg} -- retrying in {wait}s", flush=True)
+            time.sleep(wait)
+    sys.exit(msg)
 
 
 def iso(day):
@@ -78,12 +92,15 @@ def main(out_path):
     n = (last - START).days + 1
     daily = [per_day.get(START + dt.timedelta(days=i), 0) for i in range(n)]
 
-    # Visits per country, per calendar month.
+    # Visits per country, per calendar month. GoatCounter includes the end day
+    # (it filters on day <= end), so end on the month's last day, or on
+    # yesterday for the current month, to skip today's partial counts and the
+    # next month's first day.
     countries = {}
     month = START.replace(day=1)
     while month <= last:
         nxt = (month + dt.timedelta(days=32)).replace(day=1)
-        a, b = max(month, START), min(nxt, today)
+        a, b = max(month, START), min(nxt - dt.timedelta(days=1), last)
         counts, offset = {}, 0
         while True:
             r = get("stats/locations", start=iso(a), end=iso(b), limit=100, offset=offset)
