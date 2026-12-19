@@ -1,8 +1,8 @@
 /*
- * Visitor statistics figure for the homepage: (a) Mollweide world map of
- * visitors per country, (b) visits per day over time.
+ * Visitor statistics figure for the homepage: (a) visitors per day over the
+ * whole period, (b) Mollweide world map of visitors per country.
  *
- * Data: assets/data/visitor-stats.json, refreshed daily from GoatCounter by
+ * Data: assets/data/visitor-stats.json, refreshed every Monday from GoatCounter by
  * .github/workflows/visitor-stats.yml. Map geometry: assets/data/world-mollweide.json
  * (pre-projected, so no external libraries or CDNs are loaded).
  */
@@ -17,7 +17,7 @@
   var WDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var RAMP = ["#cfeaf3", "#9fd5e6", "#6dbcd4", "#4199b6", "#2b7590", "#1b4f63"].map(hex);
 
-  var state = { range: "all", bin: "week" };
+  var state = { range: "all", bin: "day" }; // fixed: whole period, one bin per day
   var geo, data, paths = {}, totals = {}, totalVisits = 0, series = [], t0, lastW = 0;
 
   var mapEl = root.querySelector(".vstats__map");
@@ -199,10 +199,10 @@
     tsEl.innerHTML = "";
     if (!series.length) return;
     var H = Math.round(Math.max(150, Math.min(190, W * 0.32)));
-    var m = { l: 40, r: 10, t: 10, b: 24 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var m = { l: 52, r: 10, t: 10, b: 24 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
     var a = t0, b = lastDay() + DAY;
     var svg = el("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
-      "aria-label": "Visits per day over time" }, tsEl);
+      "aria-label": "Visitors per day over time" }, tsEl);
     function X(t) { return m.l + (t - a) / (b - a) * pw; }
 
     var vmax = 0;
@@ -227,6 +227,8 @@
       t.textContent = tk.label;
     });
     el("line", { x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph, "class": "vstats__axis" }, svg);
+    var yl = el("text", { transform: "translate(11," + (m.t + ph / 2) + ") rotate(-90)", "text-anchor": "middle" }, svg);
+    yl.textContent = "Visitors per day";
 
     // step histogram
     var base = Y(lo), line = "", area = "M" + X(series[0].a) + "," + base;
@@ -253,7 +255,7 @@
       if (state.bin === "day") head = WDAY[d.getUTCDay()] + " " + dmy(s.a);
       else if (state.bin === "week") head = "Week of " + dmy(s.k);
       else head = MON[d.getUTCMonth()] + " " + d.getUTCFullYear();
-      var body = state.bin === "day" ? fmt(s.sum) + " visit" + (s.sum === 1 ? "" : "s")
+      var body = state.bin === "day" ? fmt(s.sum) + " visitor" + (s.sum === 1 ? "" : "s")
         : fmt(s.sum) + " visits &middot; " + fmt1(s.v) + "/day" + (s.partial ? " (partial)" : "");
       showTip(e, "<strong>" + head + "</strong><br>" + body);
     }
@@ -275,20 +277,7 @@
     renderTS();
   }
 
-  function bindControls() {
-    Array.prototype.forEach.call(root.querySelectorAll(".vstats__seg"), function (seg) {
-      var key = seg.getAttribute("data-key");
-      seg.addEventListener("click", function (e) {
-        var btn = e.target.closest("button");
-        if (!btn) return;
-        state[key] = btn.getAttribute("data-value");
-        Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b2) {
-          b2.setAttribute("aria-pressed", String(b2 === btn));
-        });
-        hideTip();
-        update();
-      });
-    });
+  function bindEvents() {
     if (window.ResizeObserver) {
       new ResizeObserver(function () {
         if (tsEl.clientWidth && tsEl.clientWidth !== lastW) renderTS();
@@ -311,11 +300,10 @@
         geo = r[0];
         data = r[1];
         if (!data.daily || !data.daily.length) return fail("Stats will appear here soon.");
-        if (data.mock) root.classList.add("vstats--mock");
         var upd = root.querySelector(".vstats__updated");
         if (upd && data.updated) upd.textContent = dmy(Date.parse(data.updated));
         buildMap();
-        bindControls();
+        bindEvents();
         update();
       })
       .catch(function (e) {

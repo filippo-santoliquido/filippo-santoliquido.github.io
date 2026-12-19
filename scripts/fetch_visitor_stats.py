@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Download visitor statistics from GoatCounter and write the JSON read by the
-homepage figure (assets/js/visitor-stats.js). Run daily by
+homepage figure (assets/js/visitor-stats.js). Run every Monday by
 .github/workflows/visitor-stats.yml; standard library only.
 
 Environment:
@@ -10,7 +10,6 @@ Environment:
 
 Output schema:
   updated    ISO timestamp of this run
-  mock       false
   first_day  YYYY-MM-DD of daily[0]
   daily      visits per day, one entry per consecutive day, up to yesterday (UTC)
   countries  {"YYYY-MM": {"IT": n, ...}} visits per country per calendar month
@@ -70,7 +69,7 @@ def main(out_path):
     today = dt.datetime.now(UTC).date()
     last = today - dt.timedelta(days=1)          # only complete days
     if last < START:
-        data = {"updated": dt.datetime.now(UTC).isoformat(timespec="seconds"), "mock": False,
+        data = {"updated": dt.datetime.now(UTC).isoformat(timespec="seconds"),
                 "first_day": START.isoformat(), "daily": [], "countries": {}}
         json.dump(data, open(out_path, "w"), separators=(",", ":"))
         return
@@ -114,7 +113,7 @@ def main(out_path):
         countries[month.strftime("%Y-%m")] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
         month = nxt
 
-    data = {"updated": dt.datetime.now(UTC).isoformat(timespec="seconds"), "mock": False,
+    data = {"updated": dt.datetime.now(UTC).isoformat(timespec="seconds"),
             "first_day": START.isoformat(), "daily": daily, "countries": countries}
     json.dump(data, open(out_path, "w"), separators=(",", ":"))
     print(f"{sum(daily)} visits over {n} days; {len(countries)} months of country data")
